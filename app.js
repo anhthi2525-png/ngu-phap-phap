@@ -99,22 +99,24 @@ const lesson = l => { const i = lessons.indexOf(l), p = lessons[i - 1], n = less
   b.onclick = () => { mark('done', l.id, !has('done', l.id)); txt(); };
   let c = 0; l.q.forEach(q => ask($('#ex'), q, () => { if (++c === l.q.length) { mark('done', l.id, true); txt(); } })); };
 
-const JEUX = {quiz:['Soát vé','Mười câu trắc nghiệm. Mỗi câu đúng đưa tàu đi thêm một ga.','A2'],paires:['Nối toa','Ghép thành ngữ Pháp với nghĩa tiếng Việt.','B1'],ordre:['Xếp câu','Sắp các từ bị xáo thành câu tiếng Pháp đúng.','B2'],conj:['Chia động từ','Gõ đúng dạng động từ theo ngôi và thì.','C1'],lela:['Le hay la?','Sáu mươi giây đoán giống của danh từ.','A1'],erreurs:['Ôn câu sai','Làm lại những câu bạn từng trả lời sai.','C2']};
+const JEUX = {quiz:['Soát vé','Mười câu trắc nghiệm. Mỗi câu đúng đưa tàu đi thêm một ga.','A2'],paires:['Nối toa','Ghép thành ngữ Pháp với nghĩa tiếng Việt.','B1'],ordre:['Xếp câu','Sắp các từ bị xáo thành câu tiếng Pháp đúng.','B2'],conj:['Chia động từ','Gõ đúng dạng động từ theo ngôi và thì.','C1'],lela:['Le hay la?','Sáu mươi giây đoán giống của danh từ.','A1'],ecoute:['Nghe và gõ','Nghe một câu tiếng Pháp rồi gõ lại cho đúng.','B1'],trou:['Từ còn thiếu','Điền từ bị che trong câu, có nghĩa tiếng Việt gợi ý.','A2'],temps:['Thì gì đây?','Nhìn dạng động từ, đoán tên thì.','B2'],memoire:['Lật thẻ','Tìm cặp danh từ Pháp và nghĩa Việt.','A1'],pendu:['Kịp tàu','Đoán từng chữ cái trước khi tàu rời ga.','C1'],vraifaux:['Thật hay bịa?','Nghĩa của thành ngữ là thật hay bịa? Sai ba lần là dừng.','B1'],erreurs:['Ôn câu sai','Làm lại những câu bạn từng trả lời sai.','C2']};
 const jeuxList = n => `<div class="jeux">${Object.entries(JEUX).slice(0, n).map(([k, [t, d, c]]) => `<a href="#jeu-${k}" style="${col(c)}"><b>${t}</b><p>${d}</p><small>${k === 'erreurs' ? missed().length + ' câu đang chờ' : S.best[k] ? 'Kỷ lục: ' + S.best[k] : 'Chưa chơi'}</small></a>`).join('')}</div>`;
 
 let lvSel = 'A1', stop = () => {};
 const chips = (opts, cur) => `<div class="bar" role="group" aria-label="Chọn trình độ">${opts.map(o => `<button data-l="${o}" aria-pressed="${o === cur}">${o}</button>`).join('')}</div>`;
-const game = k => { const [t, d] = JEUX[k]; const lv = k === 'paires' ? ORDER.slice(1) : k === 'conj' ? ['A1', 'A2', 'B1', 'B2'] : k === 'quiz' || k === 'ordre' ? ORDER : null;
+const game = k => { const [t, d] = JEUX[k]; const lv = k === 'paires' || k === 'vraifaux' ? ORDER.slice(1) : k === 'temps' ? ['A2', 'B1', 'B2'] : k === 'conj' ? ['A1', 'A2', 'B1', 'B2'] : ['quiz', 'ordre', 'ecoute', 'trou'].includes(k) ? ORDER : null;
   let cur = lv && (lv.includes(lvSel) ? lvSel : ORDER.indexOf(lvSel) > ORDER.indexOf(lv[lv.length - 1]) ? lv[lv.length - 1] : lv[0]);
   m.innerHTML = `<div class="in jeu"><p style="margin:22px 0 6px"><a href="#tro-choi">Tất cả trò chơi</a></p><h1>${t}</h1><p>${d}</p><div id="lv"></div><div id="g"></div></div>`;
   const go = () => { stop(); stop = () => {}; if (lv) $('#lv').innerHTML = chips(lv, cur); PLAY[k]($('#g'), cur, go); };
   $('#lv').onclick = e => { const b = e.target.closest('[data-l]'); if (b) { cur = lvSel = b.dataset.l; go(); $(`#lv [data-l="${cur}"]`).focus(); } }; go(); };
 /* vòng chơi nhiều lượt có tàu chạy */
-const rounds = (g, k, items, turn, again) => { let i = 0, ok = 0; const N = items.length;
-  g.innerHTML = `<div class="info"><span id="no"></span><span id="sc"></span></div><div class="parc">${train}</div><div id="t"></div><p><button id="nx" class="go" hidden>Câu tiếp</button></p>`;
-  const T = $('#t', g), nx = $('#nx', g), info = () => { $('#no', g).textContent = `Câu ${Math.min(i + 1, N)}/${N}`; $('#sc', g).textContent = `${ok} đúng`; $('.parc svg', g).style.left = `calc((100% - 64px) * ${ok / N})`; };
-  const step = () => { if (i >= N) return end(g, k, ok, N, again); info(); T.innerHTML = ''; nx.hidden = true; turn(T, items[i], r => { if (r) ok++; info(); nx.hidden = false; nx.textContent = i + 1 < N ? 'Câu tiếp' : 'Xem kết quả'; nx.focus({preventScroll:true}); }); };
-  nx.onclick = () => { i++; step(); }; step(); };
+const rounds = (g, k, items, turn, again) => { let i = 0; const N = items.length, P = [], R = [];
+  g.innerHTML = `<div class="info"><span id="no"></span><span id="sc"></span></div><div class="parc">${train}</div><div id="t"></div><p class="bar"><button id="pv">← Câu trước</button><button id="nx"></button></p>`;
+  const T = $('#t', g), nx = $('#nx', g), pv = $('#pv', g), good = () => R.filter(Boolean).length;
+  const info = () => { const ok = good(), fait = R[i] !== undefined; $('#no', g).textContent = `Câu ${i + 1}/${N}`; $('#sc', g).textContent = `${ok} đúng`; $('.parc svg', g).style.left = `calc((100% - 64px) * ${ok / N})`; pv.disabled = !i; nx.className = fait ? 'go' : ''; nx.textContent = i + 1 === N ? 'Xem kết quả' : fait ? 'Câu tiếp →' : 'Bỏ qua →'; };
+  const step = () => { if (i >= N) return end(g, k, good(), N, again); const j = i; info(); if (P[j]) { T.replaceChildren(P[j]); return; }
+    P[j] = document.createElement('div'); T.replaceChildren(P[j]); turn(P[j], items[j], r => { R[j] = r; info(); nx.focus({preventScroll:true}); }); };
+  nx.onclick = () => { i++; step(); }; pv.onclick = () => { if (i) { i--; step(); } }; step(); };
 const end = (g, k, ok, N, again, extra = '') => { const rec = k !== 'erreurs' && ok > (S.best[k] || 0); if (rec) { S.best[k] = ok; save(); }
   g.innerHTML = `<p class="fin">${ok}${N ? '/' + N : ''}</p><p>${rec ? 'Kỷ lục mới của bạn!' : N && ok === N ? 'Không sai câu nào.' : N && ok < N / 2 ? 'Xem lại bài rồi thử lần nữa nhé.' : 'Khá lắm, thử thêm lượt nữa nhé.'}</p>${extra}<p class="bar"><button class="go" id="ag">Chơi lại</button>${missed().length && k !== 'erreurs' ? '<a href="#jeu-erreurs">Ôn câu sai</a>' : ''}</p>`; $('#ag', g).onclick = again; };
 const PLAY = {
@@ -151,6 +153,8 @@ const PLAY = {
       addEventListener('keydown', key); stop = () => { clearInterval(iv); removeEventListener('keydown', key); };
       $('.lela', g).onclick = e => { const b = e.target.closest('button'); if (b) ans(b.dataset.g); }; next(); }; }
 };
+const best = (k, n) => { if (n > (S.best[k] || 0)) { S.best[k] = n; save(); } };
+Object.assign(PLAY, JEUX_PLUS({$, $$, esc, mix, son, say, rounds, end, lessons, expr, nouns, verbs, best, train}));
 function quizTurn(T, q, done) { ask(T, q, ok => { if (!ok) $('.dit', T).insertAdjacentHTML('beforeend', ` <a href="#bai-${q.id}">Xem bài</a>`); done(ok); }); $('.qs>p', T).className = 'enj'; }
 
 function locution(e) { return `<div class="loc">${son(e.fr)}<div><h3 lang="fr">${esc(e.fr)}</h3><p><strong>${esc(e.vi)}</strong></p>${e.lit ? `<p><small>Nghĩa đen: ${esc(e.lit)}</small></p>` : ''}<p><b lang="fr">${esc(e.ex)}</b><br>${esc(e.exv)}</p><small>${e.lv}</small></div><div class="sons">${son(e.ex)}${son(e.exv, 'vi')}</div></div>`; }
@@ -162,16 +166,16 @@ let vb = 'être';
 const conjPage = () => { m.innerHTML = `<div class="in"><h1 style="margin-top:28px">Bảng chia động từ</h1><p>${verbs.length} động từ thông dụng ở ${TENSES.length} thì. Phần trong ngoặc thêm khi chủ ngữ là giống cái hoặc số nhiều.</p><p class="bar"><label for="vb">Động từ</label><select id="vb">${verbs.map(v => `<option value="${v.inf}">${v.inf} (${v.vi})</option>`).join('')}</select><a href="#jeu-conj">Luyện chia động từ</a></p><div class="conj" lang="fr"></div></div>`;
   const s = $('#vb'), draw = () => { const v = verbs.find(v => v.inf === vb); $('.conj').innerHTML = TENSES.map(t => `<section><h3>${t.n}</h3>${conj(v, t.k).map((f, i) => `<p>${esc(subj(i, f, t.k))}<b lang="fr">${esc(f)}</b></p>`).join('')}</section>`).join(''); }; s.value = vb; s.onchange = () => { vb = s.value; draw(); }; draw(); };
 const voix = () => { const S = VOIX.store;
-  m.innerHTML = `<div class="in jeu"><h1 style="margin-top:28px">Giọng đọc</h1><p>Trang tự chọn giọng tự nhiên nhất có trong trình duyệt của bạn. Bạn cũng có thể tự chọn.</p>
+  m.innerHTML = `<div class="in jeu"><h1 style="margin-top:28px">Giọng đọc</h1><p>Tiếng Việt dùng giọng miền Nam có sẵn trong trang, máy nào cũng nghe được. Tiếng Pháp dùng giọng tự nhiên nhất trong trình duyệt của bạn. Bạn có thể đổi cả hai.</p>
   <p class="bar"><label for="vGen">Giọng nam hay nữ</label><select id="vGen"><option value="auto">Tự chọn giọng hay nhất</option><option value="f">Giọng nữ</option><option value="m">Giọng nam</option><option value="mix">Xen kẽ nam và nữ</option></select></p>
   ${['fr', 'vi'].map(l => `<p class="bar"><label for="v-${l}">Giọng ${VOIX.LANGS[l].name}</label><select id="v-${l}"></select><button data-say="${esc(VOIX.LANGS[l].demo)}" data-lang="${l}">Nghe thử</button></p>`).join('')}<p id="vTip" role="status"></p></div>`;
   const draw = () => { if (!$('#vGen')) return; $('#vGen').value = S.vg;
-    for (const l of ['fr', 'vi']) { const L = VOIX.list(l), c = VOIX.pick(l), el = $('#v-' + l); el.disabled = !L.length; el.innerHTML = L.length ? L.map(v => `<option value="${esc(v.name)}"${v === c ? ' selected' : ''}>${esc(v.name)}${{m:' (nam)', f:' (nữ)'}[VOIX.gender(v)] || ''}</option>`).join('') : `<option>Chưa có giọng ${VOIX.LANGS[l].name}</option>`; }
+    for (const l of ['fr', 'vi']) { const L = VOIX.list(l), c = VOIX.pick(l), el = $('#v-' + l); sud = l === 'vi' ? Object.entries(VOIX.SUD).map(([k, n]) => `<option value="@${k}"${VOIX.sud === k ? ' selected' : ''}>${n}</option>`).join('') : ''; el.disabled = !L.length && !sud; el.innerHTML = sud + (L.length ? L.map(v => `<option value="${esc(v.name)}"${v === c && !(sud && VOIX.sud) ? ' selected' : ''}>${esc(v.name)}${{m:' (nam)', f:' (nữ)'}[VOIX.gender(v)] || ''}</option>`).join('') : sud ? '' : `<option>Chưa có giọng ${VOIX.LANGS[l].name}</option>`); }
     const miss = {m:['m'], f:['f'], mix:['m', 'f']}[S.vg]?.filter(g => !VOIX.list('fr').some(v => VOIX.gender(v) === g)) || [];
     $('#vTip').textContent = [miss.length ? `Trình duyệt này chưa có giọng Pháp ${miss.map(g => g === 'm' ? 'nam' : 'nữ').join(' và ')}, trang dùng giọng khác thay thế.` : '', VOIX.natural('fr') ? '' : 'Giọng tự nhiên nhất có sẵn trong Microsoft Edge (giọng “Natural”) và Google Chrome (giọng “Google français”). Trên iPhone và Mac, tải giọng “Nâng cao” trong Cài đặt, Trợ năng, Nội dung được đọc, Giọng nói.'].join(' ').trim(); };
   VOIX.onlist = draw; draw();
   $('#vGen').onchange = e => { S.vg = e.target.value; VOIX.save(); draw(); say(VOIX.LANGS.fr.demo, 'fr'); };
-  for (const l of ['fr', 'vi']) $('#v-' + l).onchange = e => { S.voice[l] = e.target.value; S.vg = 'auto'; VOIX.save(); draw(); say(VOIX.LANGS[l].demo, l); }; };
+  for (const l of ['fr', 'vi']) $('#v-' + l).onchange = e => { const x = e.target.value; if (l === 'vi') VOIX.setSud(x[0] === '@' ? x.slice(1) : ''); if (x[0] !== '@') S.voice[l] = x; S.vg = 'auto'; VOIX.save(); draw(); say(VOIX.LANGS[l].demo, l); }; };
 const fold = s => s.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/g, 'd').replace(/œ/g, 'oe').replace(/’/g, "'");
 const search = q => { const f = fold(q), ls = lessons.map(l => [l, fold(l.vi + ' ' + l.fr).includes(f) ? 2 : fold(l.sum + JSON.stringify(l.body)).includes(f) ? 1 : 0]).filter(x => x[1]).sort((a, b) => b[1] - a[1]).map(x => x[0]).slice(0, 30), es = expr.filter(e => fold(e.fr + ' ' + e.vi).includes(f)).slice(0, 30);
   m.innerHTML = `<div class="in" style="min-height:60vh;padding-bottom:40px"><h1 style="margin-top:28px">Kết quả cho “${esc(q)}”</h1>${ls.length ? '<h2>Bài học</h2>' + gares(ls) : ''}${es.length ? '<h2>Thành ngữ</h2>' + es.map(locution).join('') : ''}${ls.length + es.length ? '' : '<p>Không tìm thấy. Thử một từ ngắn hơn, ví dụ “mạo từ” hoặc “imparfait”.</p>'}</div>`; };
@@ -179,14 +183,25 @@ const search = q => { const f = fold(q), ls = lessons.map(l => [l, fold(l.vi + '
 /* ---------- điều hướng ---------- */
 function show() { stop(); stop = () => {}; const h = decodeURIComponent(location.hash.slice(1)) || 'home', L = byId[h.replace(/^bai-/, '')], J = h.replace(/^jeu-/, '');
   if (h.startsWith('jeu-') && JEUX[J]) game(J); else if (h.startsWith('bai-') && L) lesson(L); else if (LV[h.toUpperCase()]) level(h.toUpperCase());
-  else if (h === 'tro-choi') m.innerHTML = `<div class="in"><h1 style="margin-top:28px">Trò chơi luyện tập</h1>${jeuxList(6)}</div>`;
+  else if (h === 'tro-choi') m.innerHTML = `<div class="in"><h1 style="margin-top:28px">Trò chơi luyện tập</h1>${jeuxList(99)}</div>`;
   else if (h === 'bai-hoc') m.innerHTML = `<div class="in"><h1 style="margin-top:28px">Bảy tuyến bài học</h1>${plan()}</div>`;
   else if (h === 'thanh-ngu') expressions(); else if (h === 'dong-tu') conjPage(); else if (h === 'giong-doc') voix(); else home();
   const cur = h.startsWith('jeu-') ? 'tro-choi' : h.startsWith('bai-') || LV[h.toUpperCase()] ? 'bai-hoc' : h; $$('nav a').forEach(a => a.hash === '#' + cur ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')); }
-addEventListener('hashchange', () => { $('#tim').value = ''; show(); scrollTo(0, 0); });
-$('#tim').addEventListener('input', e => { const q = e.target.value.trim(); stop(); stop = () => {}; q.length > 1 ? search(q) : show(); });
+/* Quay về / Chuyển tiếp: tự nhớ đường đi; chưa có đường đi thì về trang cha hoặc sang bài, trò kế tiếp */
+const here = () => decodeURIComponent(location.hash.slice(1)) || 'home';
+const voie = [here()]; let pos = 0;
+const parent = h => h.startsWith('jeu-') ? 'tro-choi' : h.startsWith('bai-') && byId[h.slice(4)] ? byId[h.slice(4)].lv.toLowerCase() : LV[h.toUpperCase()] ? 'bai-hoc' : h === 'home' ? '' : 'home';
+const suivant = h => { const in_ = (a, x, p) => { const n = a[a.indexOf(x) + 1]; return n ? p + n : ''; };
+  return h === 'home' ? 'bai-hoc' : h === 'bai-hoc' ? 'a0' : h === 'tro-choi' ? 'jeu-quiz' : h.startsWith('jeu-') ? in_(Object.keys(JEUX), h.slice(4), 'jeu-') : h.startsWith('bai-') && byId[h.slice(4)] ? in_(lessons.map(l => l.id), h.slice(4), 'bai-') : LV[h.toUpperCase()] ? 'bai-' + lessons.find(l => l.lv === h.toUpperCase()).id : ''; };
+const cibles = () => [pos ? voie[pos - 1] : parent(voie[pos]), voie[pos + 1] || suivant(voie[pos])];
+const boutons = () => { const [a, b] = cibles(); $('#ve').disabled = !a && !$('#tim').value; $('#tiep').disabled = !b; };
+$('#ve').onclick = () => { if ($('#tim').value) { $('#tim').value = ''; show(); boutons(); return; } const a = cibles()[0]; if (!a) return; if (!pos) { voie.unshift(a); pos = 1; } pos--; location.hash = a; };
+$('#tiep').onclick = () => { const b = cibles()[1]; if (!b) return; if (!voie[pos + 1]) voie.push(b); pos++; location.hash = b; };
+addEventListener('hashchange', () => { const h = here(); if (h !== voie[pos]) { if (h === voie[pos - 1]) pos--; else if (h === voie[pos + 1]) pos++; else { voie.splice(pos + 1); voie.push(h); pos++; } }
+  $('#tim').value = ''; $('#avis').hidden = true; show(); boutons(); scrollTo(0, 0); });
+$('#tim').addEventListener('input', e => { const q = e.target.value.trim(); stop(); stop = () => {}; q.length > 1 ? search(q) : show(); boutons(); });
 document.addEventListener('click', e => { const b = e.target.closest('[data-say]'); if (b) say(b.dataset.say, b.dataset.lang); const l = e.target.closest('a[data-lv]'); if (l) lvSel = l.dataset.lv;
   const a = e.target.closest('a[href^="#"]'); if (a && a.hash === location.hash && $('#tim').value) { $('#tim').value = ''; show(); } });
-show();
+show(); boutons();
 window.APP = {lessons, expr, nouns, verbs, FRX};
 }
