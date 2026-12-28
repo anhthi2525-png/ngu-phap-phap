@@ -12,4 +12,5 @@ Trang tĩnh, không cần cài đặt hay build: mở `index.html` là chạy. T
 | `fr.js` | Phần giải thích tiếng Pháp |
 | `expressions.js` | Thành ngữ, danh từ kèm giống |
 | `verbes.js` | Động từ và cách chia |
+| `voix.js` | Chọn giọng đọc Pháp và Việt |
 | `app.js`, `style.css` | Giao diện và trò chơi |

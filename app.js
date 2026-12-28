@@ -59,10 +59,9 @@ const missed = () => lessons.flatMap(l => l.q).filter(q => has('miss', q.key));
 } catch {} })();
 
 /* ---------- đọc tiếng Pháp ---------- */
-const tts = 'speechSynthesis' in window;
-const ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l6 5V4L7 9zm13-1.5v9a5 5 0 0 0 0-9zm0-4v2.2a7 7 0 0 1 0 12.600V20.500a9 9 0 0 0 0-17z"/></svg>';
-const son = t => tts ? `<button class="son" data-say="${esc(t)}" aria-label="Nghe câu tiếng Pháp">${ICON}</button>` : '<span></span>';
-const say = t => { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t), v = speechSynthesis.getVoices().find(v => /^fr/i.test(v.lang)); u.lang = 'fr-FR'; u.rate = .9; if (v) u.voice = v; speechSynthesis.speak(u); } catch {} };
+const ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l6 5V4L7 9zm13-1.5v9a5 5 0 0 0 0-9z"/></svg>';
+const son = (t, l = 'fr') => VOIX.on ? `<button class="son" data-say="${esc(t)}" data-lang="${l}" aria-label="Nghe câu ${VOIX.LANGS[l].name}">${ICON}<small>${l.toUpperCase()}</small></button>` : '<span></span>';
+const say = (t, l) => { const w = VOIX.say(t, l), b = $('#avis'); b.textContent = w; b.hidden = !w; };
 
 /* ---------- phần dùng chung ---------- */
 const col = lv => `--c:${LV[lv][2]};--t:${LV[lv][3]}`;
@@ -73,7 +72,7 @@ const body = b => { let h = '', i = 0; const run = t => { const a = []; while (b
   while (i < b.length) { const [t, v] = b[i];
     if (t === 'tr') h += table(run('tr')); else if (t === 'li') h += `<ul>${run('li').map(x => `<li>${md(x)}</li>`).join('')}</ul>`;
     else { h += t === 'h' ? `<h3>${md(v)}</h3>` : t === 'p' ? `<p>${md(v)}</p>` : ''; i++; } } return h; };
-const exs = a => a.map(([f, v]) => `<div class="ex">${son(f)}<p><span lang="fr" style="color:inherit">${nb(f)}</span><br><span>${esc(v)}</span></p></div>`).join('');
+const exs = a => a.map(([f, v]) => `<div class="ex">${son(f)}<p><span lang="fr" style="color:inherit">${nb(f)}</span><br><span>${esc(v)}</span></p>${son(v, 'vi')}</div>`).join('');
 /* câu hỏi trắc nghiệm; done(đúng?) */
 const ask = (box, q, done) => { const d = document.createElement('div'); d.className = 'qs';
   d.innerHTML = `<p>${md(q.q)}</p><div class="opts">${mix(q.o).map(o => `<button>${esc(o)}</button>`).join('')}</div><p class="dit" role="status"></p>`; box.append(d);
@@ -93,7 +92,7 @@ const level = k => { m.innerHTML = `<section class="tete" style="${col(k)}"><div
 const lesson = l => { const i = lessons.indexOf(l), p = lessons[i - 1], n = lessons[i + 1];
   m.innerHTML = `<section class="tete" style="${col(l.lv)}"><div class="in"><a href="#${l.lv.toLowerCase()}">Tuyến ${l.lv}</a><h1>${esc(l.vi)}</h1><p lang="fr">${esc(l.fr)}</p></div></section>
   <div class="in lecon" style="${col(l.lv)}"><article class="corps"><div class="deux"><div><h2>Tiếng Việt</h2><p>${md(l.sum)}</p></div><div lang="fr"><h2>En français</h2><p>${esc(FRX[l.id] || '')}</p></div></div>
-  ${body(l.body)}<h2>Ví dụ</h2>${exs(l.ex)}<div class="gaffe"><b>Lưu ý.</b> ${md(l.err)}</div><h2>Luyện tập</h2><div id="ex"></div>
+  ${body(l.body)}<h2>Ví dụ</h2>${VOIX.on ? '<p><a href="#giong-doc">Đổi giọng đọc</a></p>' : ''}${exs(l.ex)}<div class="gaffe"><b>Lưu ý.</b> ${md(l.err)}</div><h2>Luyện tập</h2><div id="ex"></div>
   <p><button id="xong" class="go"></button></p><div class="suite">${p ? `<a href="#bai-${p.id}">Ga trước: ${esc(p.vi)}</a>` : '<span></span>'}${n ? `<a href="#bai-${n.id}">Ga sau: ${esc(n.vi)}</a>` : ''}</div></article>
   <aside class="cote" aria-label="Các bài cùng tuyến">${gares(lessons.filter(x => x.lv === l.lv), l.id)}</aside></div>`;
   const b = $('#xong'), txt = () => b.textContent = has('done', l.id) ? 'Đã học xong. Bấm để bỏ đánh dấu' : 'Đánh dấu đã học xong'; txt();
@@ -154,7 +153,7 @@ const PLAY = {
 };
 function quizTurn(T, q, done) { ask(T, q, ok => { if (!ok) $('.dit', T).insertAdjacentHTML('beforeend', ` <a href="#bai-${q.id}">Xem bài</a>`); done(ok); }); $('.qs>p', T).className = 'enj'; }
 
-function locution(e) { return `<div class="loc">${son(e.fr)}<div><h3 lang="fr">${esc(e.fr)}</h3><p><strong>${esc(e.vi)}</strong></p>${e.lit ? `<p><small>Nghĩa đen: ${esc(e.lit)}</small></p>` : ''}<p><b lang="fr">${esc(e.ex)}</b><br>${esc(e.exv)}</p><small>${e.lv}</small></div></div>`; }
+function locution(e) { return `<div class="loc">${son(e.fr)}<div><h3 lang="fr">${esc(e.fr)}</h3><p><strong>${esc(e.vi)}</strong></p>${e.lit ? `<p><small>Nghĩa đen: ${esc(e.lit)}</small></p>` : ''}<p><b lang="fr">${esc(e.ex)}</b><br>${esc(e.exv)}</p><small>${e.lv}</small></div><div class="sons">${son(e.ex)}${son(e.exv, 'vi')}</div></div>`; }
 let xl = 'Tất cả';
 const expressions = () => { m.innerHTML = `<div class="in" style="padding-bottom:48px"><h1 style="margin-top:28px">Thành ngữ và cách nói</h1><p>${expr.length} cụm từ, có nghĩa đen, nghĩa thật và câu ví dụ dịch sẵn.</p><div id="lx"></div><div id="le"></div></div>`;
   const draw = () => { $('#lx').innerHTML = chips(['Tất cả', ...ORDER.slice(1)], xl); let g; $('#le').innerHTML = expr.filter(e => xl === 'Tất cả' || e.lv === xl).map(e => (e.g !== g ? `<h2>${g = e.g}</h2>` : '') + locution(e)).join(''); }; draw();
@@ -162,6 +161,17 @@ const expressions = () => { m.innerHTML = `<div class="in" style="padding-bottom
 let vb = 'être';
 const conjPage = () => { m.innerHTML = `<div class="in"><h1 style="margin-top:28px">Bảng chia động từ</h1><p>${verbs.length} động từ thông dụng ở ${TENSES.length} thì. Phần trong ngoặc thêm khi chủ ngữ là giống cái hoặc số nhiều.</p><p class="bar"><label for="vb">Động từ</label><select id="vb">${verbs.map(v => `<option value="${v.inf}">${v.inf} (${v.vi})</option>`).join('')}</select><a href="#jeu-conj">Luyện chia động từ</a></p><div class="conj" lang="fr"></div></div>`;
   const s = $('#vb'), draw = () => { const v = verbs.find(v => v.inf === vb); $('.conj').innerHTML = TENSES.map(t => `<section><h3>${t.n}</h3>${conj(v, t.k).map((f, i) => `<p>${esc(subj(i, f, t.k))}<b lang="fr">${esc(f)}</b></p>`).join('')}</section>`).join(''); }; s.value = vb; s.onchange = () => { vb = s.value; draw(); }; draw(); };
+const voix = () => { const S = VOIX.store;
+  m.innerHTML = `<div class="in jeu"><h1 style="margin-top:28px">Giọng đọc</h1><p>Trang tự chọn giọng tự nhiên nhất có trong trình duyệt của bạn. Bạn cũng có thể tự chọn.</p>
+  <p class="bar"><label for="vGen">Giọng nam hay nữ</label><select id="vGen"><option value="auto">Tự chọn giọng hay nhất</option><option value="f">Giọng nữ</option><option value="m">Giọng nam</option><option value="mix">Xen kẽ nam và nữ</option></select></p>
+  ${['fr', 'vi'].map(l => `<p class="bar"><label for="v-${l}">Giọng ${VOIX.LANGS[l].name}</label><select id="v-${l}"></select><button data-say="${esc(VOIX.LANGS[l].demo)}" data-lang="${l}">Nghe thử</button></p>`).join('')}<p id="vTip" role="status"></p></div>`;
+  const draw = () => { if (!$('#vGen')) return; $('#vGen').value = S.vg;
+    for (const l of ['fr', 'vi']) { const L = VOIX.list(l), c = VOIX.pick(l), el = $('#v-' + l); el.disabled = !L.length; el.innerHTML = L.length ? L.map(v => `<option value="${esc(v.name)}"${v === c ? ' selected' : ''}>${esc(v.name)}${{m:' (nam)', f:' (nữ)'}[VOIX.gender(v)] || ''}</option>`).join('') : `<option>Chưa có giọng ${VOIX.LANGS[l].name}</option>`; }
+    const miss = {m:['m'], f:['f'], mix:['m', 'f']}[S.vg]?.filter(g => !VOIX.list('fr').some(v => VOIX.gender(v) === g)) || [];
+    $('#vTip').textContent = [miss.length ? `Trình duyệt này chưa có giọng Pháp ${miss.map(g => g === 'm' ? 'nam' : 'nữ').join(' và ')}, trang dùng giọng khác thay thế.` : '', VOIX.natural('fr') ? '' : 'Giọng tự nhiên nhất có sẵn trong Microsoft Edge (giọng “Natural”) và Google Chrome (giọng “Google français”). Trên iPhone và Mac, tải giọng “Nâng cao” trong Cài đặt, Trợ năng, Nội dung được đọc, Giọng nói.'].join(' ').trim(); };
+  VOIX.onlist = draw; draw();
+  $('#vGen').onchange = e => { S.vg = e.target.value; VOIX.save(); draw(); say(VOIX.LANGS.fr.demo, 'fr'); };
+  for (const l of ['fr', 'vi']) $('#v-' + l).onchange = e => { S.voice[l] = e.target.value; S.vg = 'auto'; VOIX.save(); draw(); say(VOIX.LANGS[l].demo, l); }; };
 const fold = s => s.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/g, 'd').replace(/œ/g, 'oe').replace(/’/g, "'");
 const search = q => { const f = fold(q), ls = lessons.map(l => [l, fold(l.vi + ' ' + l.fr).includes(f) ? 2 : fold(l.sum + JSON.stringify(l.body)).includes(f) ? 1 : 0]).filter(x => x[1]).sort((a, b) => b[1] - a[1]).map(x => x[0]).slice(0, 30), es = expr.filter(e => fold(e.fr + ' ' + e.vi).includes(f)).slice(0, 30);
   m.innerHTML = `<div class="in" style="min-height:60vh;padding-bottom:40px"><h1 style="margin-top:28px">Kết quả cho “${esc(q)}”</h1>${ls.length ? '<h2>Bài học</h2>' + gares(ls) : ''}${es.length ? '<h2>Thành ngữ</h2>' + es.map(locution).join('') : ''}${ls.length + es.length ? '' : '<p>Không tìm thấy. Thử một từ ngắn hơn, ví dụ “mạo từ” hoặc “imparfait”.</p>'}</div>`; };
@@ -171,11 +181,11 @@ function show() { stop(); stop = () => {}; const h = decodeURIComponent(location
   if (h.startsWith('jeu-') && JEUX[J]) game(J); else if (h.startsWith('bai-') && L) lesson(L); else if (LV[h.toUpperCase()]) level(h.toUpperCase());
   else if (h === 'tro-choi') m.innerHTML = `<div class="in"><h1 style="margin-top:28px">Trò chơi luyện tập</h1>${jeuxList(6)}</div>`;
   else if (h === 'bai-hoc') m.innerHTML = `<div class="in"><h1 style="margin-top:28px">Bảy tuyến bài học</h1>${plan()}</div>`;
-  else if (h === 'thanh-ngu') expressions(); else if (h === 'dong-tu') conjPage(); else home();
+  else if (h === 'thanh-ngu') expressions(); else if (h === 'dong-tu') conjPage(); else if (h === 'giong-doc') voix(); else home();
   const cur = h.startsWith('jeu-') ? 'tro-choi' : h.startsWith('bai-') || LV[h.toUpperCase()] ? 'bai-hoc' : h; $$('nav a').forEach(a => a.hash === '#' + cur ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')); }
 addEventListener('hashchange', () => { $('#tim').value = ''; show(); scrollTo(0, 0); });
 $('#tim').addEventListener('input', e => { const q = e.target.value.trim(); stop(); stop = () => {}; q.length > 1 ? search(q) : show(); });
-document.addEventListener('click', e => { const b = e.target.closest('[data-say]'); if (b) say(b.dataset.say); const l = e.target.closest('a[data-lv]'); if (l) lvSel = l.dataset.lv;
+document.addEventListener('click', e => { const b = e.target.closest('[data-say]'); if (b) say(b.dataset.say, b.dataset.lang); const l = e.target.closest('a[data-lv]'); if (l) lvSel = l.dataset.lv;
   const a = e.target.closest('a[href^="#"]'); if (a && a.hash === location.hash && $('#tim').value) { $('#tim').value = ''; show(); } });
 show();
 window.APP = {lessons, expr, nouns, verbs, FRX};
