@@ -14,14 +14,15 @@ for (const [lv, txt] of RAW) {
   let L;
   for (const l of txt.split('\n')) {
     if (!l.trim()) { if (L) L.body.push(['gap']); continue; }
-    if (l.startsWith('# ')) { const [id, vi, fr] = l.slice(2).split(' | '); lessons.push(L = {id, vi, fr, lv, body:[], ex:[], q:[]}); }
+    if (l.startsWith('# ')) { const [id, vi, fr, sau] = l.slice(2).split(' | '), i = lessons.findIndex(x => x.id === sau); lessons.splice(i < 0 ? lessons.length : i + 1, 0, L = {id, vi, fr, lv, body:[], ex:[], q:[]}); }
+    else if (l.startsWith('+ ')) { const [id, k] = l.slice(2).split(' | '); L = lessons.find(x => x.id === id); if (k) { L.lv = k; L.q.forEach(q => q.lv = k); } L.body.push(['gap']); }
     else if (l.startsWith('? ')) L.sum = l.slice(2);
     else if (l.startsWith('## ')) L.body.push(['h', l.slice(3)]);
     else if (l.startsWith('- ')) L.body.push(['li', l.slice(2)]);
     else if (l.startsWith('|')) L.body.push(['tr', l.slice(1).split('|').map(x => x.trim())]);
     else if (l.startsWith('> ')) { const i = l.indexOf(' = '); L.ex.push([l.slice(2, i), l.slice(i + 3)]); }
     else if (l.startsWith('! ')) L.err = l.slice(2);
-    else if (l.startsWith('Q ')) { const [q, o, why] = l.slice(2).split(' :: '); L.q.push({q, o:o.split(' / '), why, key:L.id + ':' + L.q.length, lv, id:L.id}); }
+    else if (l.startsWith('Q ')) { const [q, o, why] = l.slice(2).split(' :: '); L.q.push({q, o:o.split(' / '), why, key:L.id + ':' + L.q.length, lv:L.lv, id:L.id}); }
     else L.body.push(['p', l]);
   }
 }
@@ -87,8 +88,10 @@ const home = () => {
   const wagon = x => `<g transform="translate(${x} 0)"><rect x="4" y="14" width="372" height="96" rx="10" fill="#fffaf7"/><rect x="4" y="80" width="372" height="18" fill="#a5dccb"/><rect x="4" y="98" width="372" height="12" fill="#f3a9bd"/>${[24, 142, 260].map((w, i) => `<rect x="${w}" y="28" width="92" height="46" rx="6" fill="#8f93b8"/><path d="M${w} 34q0-6 6-6h30l-26 46h-10z" fill="#a9add0"/><circle cx="${w + 34 + i * 12}" cy="50" r="9" fill="${['#e8b48c', '#8a5a3c', '#f0c9a4'][i]}"/><path d="M${w + 20 + i * 12} 74q2-15 14-15t14 15z" fill="${['#f3a9bd', '#ffdf94', '#cdbbee'][i]}"/>`).join('')}<path d="M129 24v82M247 24v82" stroke="#e6cdd6" stroke-width="3"/><circle cx="70" cy="114" r="11" fill="#43293b"/><circle cx="310" cy="114" r="11" fill="#43293b"/></g>`;
   m.innerHTML = `<section class="quai"><div class="in"><div class="plaque"><h1>Ngữ pháp tiếng Pháp, từ A0 đến C2</h1><p>${lessons.length} ga trên 7 tuyến. Mỗi ga có giải thích Pháp – Việt, ví dụ dịch sẵn và bài tập.</p><p><a class="go" style="background:#b23a62;color:#fff;border-color:#b23a62" href="#bai-${next.id}">${n ? 'Đi tiếp' : 'Lên tàu'}: ${esc(next.vi)}</a></p></div>${AFFICHE}</div>
   <svg class="train" viewBox="0 0 1140 124" preserveAspectRatio="xMinYMax meet" aria-hidden="true">${[0, 380, 760].map(wagon).join('')}</svg><div class="bord"></div></section><div class="in">${plan()}
-  <h2>Nghỉ giữa đường</h2>${jeuxList(3)}</div>`; };
+  <h2>Học theo tài liệu của mình</h2>${routes()}<h2>Nghỉ giữa đường</h2>${jeuxList(3)}</div>`; };
 const plan = () => `<div class="plan">${ORDER.map(k => { const ls = lessons.filter(l => l.lv === k), d = ls.filter(l => has('done', l.id)).length; return `<a class="ligne" style="${col(k)}" href="#${k.toLowerCase()}"><span class="rond">${k}</span><span class="voie"><b>${LV[k][0]}: ${LV[k][1]}</b><span class="rail">${ls.map(l => `<i class="${has('done', l.id) ? 'x' : ''}"></i>`).join('')}</span></span><small>${d}/${ls.length} ga</small></a>`; }).join('')}</div>`;
+const routes = () => `<div class="jeux">${LO_TRINH.map(([h, ten, ta], i) => `<a href="#${h}" style="${col(['A2', 'B1'][i])}"><b>${ten}</b><p>${ta}</p></a>`).join('')}</div>`;
+const route = ([, ten, ta, ph]) => { m.innerHTML = `<section class="tete" style="${col('A2')}"><div class="in"><h1>${ten}</h1><p>${ta}</p></div></section><div class="in" style="${col('A2')};padding-bottom:40px">${ph.map(([t, ids]) => `<h2>${t}</h2>${gares(ids.split(' ').map(i => byId[i]))}`).join('')}</div>`; };
 const level = k => { m.innerHTML = `<section class="tete" style="${col(k)}"><div class="in"><h1>Tuyến ${k}: ${LV[k][0]}</h1><p>${LV[k][1]}.</p></div></section><div class="in" style="${col(k)}">${gares(lessons.filter(l => l.lv === k))}<p style="padding-bottom:40px"><a class="go" href="#jeu-quiz" data-lv="${k}">Kiểm tra tuyến ${k}</a></p></div>`; };
 const lesson = l => { const i = lessons.indexOf(l), p = lessons[i - 1], n = lessons[i + 1];
   m.innerHTML = `<section class="tete" style="${col(l.lv)}"><div class="in"><a href="#${l.lv.toLowerCase()}">Tuyến ${l.lv}</a><h1>${esc(l.vi)}</h1><p lang="fr">${esc(l.fr)}</p></div></section>
@@ -185,13 +188,14 @@ const search = q => { const f = fold(q), ls = lessons.map(l => [l, fold(l.vi + '
 function show() { stop(); stop = () => {}; const h = decodeURIComponent(location.hash.slice(1)) || 'home', L = byId[h.replace(/^bai-/, '')], J = h.replace(/^jeu-/, '');
   if (h.startsWith('jeu-') && JEUX[J]) game(J); else if (h.startsWith('bai-') && L) lesson(L); else if (LV[h.toUpperCase()]) level(h.toUpperCase());
   else if (h === 'tro-choi') m.innerHTML = `<div class="in"><h1 style="margin-top:28px">Trò chơi luyện tập</h1>${jeuxList(99)}</div>`;
-  else if (h === 'bai-hoc') m.innerHTML = `<div class="in"><h1 style="margin-top:28px">Bảy tuyến bài học</h1>${plan()}</div>`;
+  else if (h === 'bai-hoc') m.innerHTML = `<div class="in"><h1 style="margin-top:28px">Bảy tuyến bài học</h1>${plan()}<h2>Học theo tài liệu của mình</h2><div style="padding-bottom:40px">${routes()}</div></div>`;
+  else if (LO_TRINH.some(x => x[0] === h)) route(LO_TRINH.find(x => x[0] === h));
   else if (h === 'thanh-ngu') expressions(); else if (h === 'dong-tu') conjPage(); else if (h === 'giong-doc') voix(); else home();
-  const cur = h.startsWith('jeu-') ? 'tro-choi' : h.startsWith('bai-') || LV[h.toUpperCase()] ? 'bai-hoc' : h; $$('nav a').forEach(a => a.hash === '#' + cur ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')); }
+  const cur = h.startsWith('jeu-') ? 'tro-choi' : h.startsWith('bai-') || LV[h.toUpperCase()] || LO_TRINH.some(x => x[0] === h) ? 'bai-hoc' : h; $$('nav a').forEach(a => a.hash === '#' + cur ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')); }
 /* Quay về / Chuyển tiếp: tự nhớ đường đi; chưa có đường đi thì về trang cha hoặc sang bài, trò kế tiếp */
 const here = () => decodeURIComponent(location.hash.slice(1)) || 'home';
 const voie = [here()]; let pos = 0;
-const parent = h => h.startsWith('jeu-') ? 'tro-choi' : h.startsWith('bai-') && byId[h.slice(4)] ? byId[h.slice(4)].lv.toLowerCase() : LV[h.toUpperCase()] ? 'bai-hoc' : h === 'home' ? '' : 'home';
+const parent = h => h.startsWith('jeu-') ? 'tro-choi' : h.startsWith('bai-') && byId[h.slice(4)] ? byId[h.slice(4)].lv.toLowerCase() : LV[h.toUpperCase()] || LO_TRINH.some(x => x[0] === h) ? 'bai-hoc' : h === 'home' ? '' : 'home';
 const suivant = h => { const in_ = (a, x, p) => { const n = a[a.indexOf(x) + 1]; return n ? p + n : ''; };
   return h === 'home' ? 'bai-hoc' : h === 'bai-hoc' ? 'a0' : h === 'tro-choi' ? 'jeu-quiz' : h.startsWith('jeu-') ? in_(Object.keys(JEUX), h.slice(4), 'jeu-') : h.startsWith('bai-') && byId[h.slice(4)] ? in_(lessons.map(l => l.id), h.slice(4), 'bai-') : LV[h.toUpperCase()] ? 'bai-' + lessons.find(l => l.lv === h.toUpperCase()).id : ''; };
 const cibles = () => [pos ? voie[pos - 1] : parent(voie[pos]), voie[pos + 1] || suivant(voie[pos])];
